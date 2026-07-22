@@ -1,4 +1,5 @@
-﻿from fastapi import FastAPI, Depends, HTTPException
+﻿# 商城项目后端
+from fastapi import FastAPI, Depends, HTTPException
 from fastapi.staticfiles import StaticFiles
 from fastapi.security import OAuth2PasswordBearer
 from pydantic import BaseModel

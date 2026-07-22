@@ -1,0 +1,119 @@
+﻿<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>购物车</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: Arial, sans-serif; background: #f0f2f5; }
+.header { background: white; padding: 16px 32px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+.header h1 { font-size: 20px; }
+.header .right { display: flex; align-items: center; gap: 16px; }
+.header .right span { font-size: 14px; color: #666; }
+.header .right a { color: #1677ff; text-decoration: none; font-size: 14px; }
+.header button { padding: 6px 16px; background: #ff4d4f; color: white; border: none; border-radius: 4px; cursor: pointer; }
+.nav { background: white; padding: 12px 32px; border-top: 1px solid #eee; display: flex; gap: 24px; }
+.nav a { color: #666; text-decoration: none; font-size: 14px; }
+.nav a.active { color: #1677ff; font-weight: bold; }
+.container { max-width: 800px; margin: 24px auto; padding: 0 16px; }
+.item { background: white; padding: 20px; border-radius: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 4px rgba(0,0,0,0.05); }
+.item .name { font-size: 16px; font-weight: bold; }
+.item .meta { color: #999; font-size: 13px; margin-top: 4px; }
+.item .right { text-align: right; }
+.item .subtotal { color: #ff4d4f; font-size: 18px; font-weight: bold; }
+.item .del-btn { margin-top: 8px; padding: 4px 12px; background: #ff4d4f; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; }
+.empty { text-align: center; color: #999; padding: 60px; font-size: 16px; }
+.total-bar { background: white; padding: 20px 32px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.05); display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
+.total-bar .total { font-size: 20px; font-weight: bold; color: #ff4d4f; }
+.total-bar .checkout-btn { padding: 12px 32px; background: #1677ff; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 16px; }
+.total-bar .checkout-btn:hover { background: #4096ff; }
+</style>
+</head>
+<body>
+<div class="header">
+<h1>购物车</h1>
+<div class="right">
+<span>欢迎，<b id="username"></b></span>
+<a href="/static/shop.html">返回商城</a>
+<button onclick="logout()">退出</button>
+</div>
+</div>
+<div class="nav">
+<a href="/static/shop.html">商品列表</a>
+<a href="/static/cart.html" class="active">购物车</a>
+<a href="/static/orders.html">我的订单</a>
+</div>
+<div class="container" id="cartList"></div>
+<script>
+const token = localStorage.getItem('token')
+if (!token) { window.location.href = '/static/login.html' }
+document.getElementById('username').textContent = localStorage.getItem('username') || '用户'
+
+function loadCart() {
+    fetch('/cart', {
+        headers: {'Authorization': 'Bearer ' + token}
+    }).then(r => {
+        if (r.status === 401) { localStorage.clear(); window.location.href = '/static/login.html' }
+        return r.json()
+    }).then(data => {
+        const list = document.getElementById('cartList')
+        if (!data.items || data.items.length === 0) {
+            list.innerHTML = '<div class="empty">购物车是空的</div>'
+            return
+        }
+        let total = 0
+        list.innerHTML = data.items.map(item => {
+            total += item.price * item.quantity
+            return `
+                <div class="item">
+                    <div>
+                        <div class="name">${item.name}</div>
+                        <div class="meta">${item.price} 元 x ${item.quantity}</div>
+                    </div>
+                    <div class="right">
+                        <div class="subtotal">${(item.price * item.quantity).toFixed(2)} 元</div>
+                        <button class="del-btn" onclick="deleteItem(${item.id})">删除</button>
+                    </div>
+                </div>
+            `
+        }).join('')
+        list.innerHTML += `
+            <div class="total-bar">
+                <div class="total">合计: ${total.toFixed(2)} 元</div>
+                <button class="checkout-btn" onclick="checkout()">去结算</button>
+            </div>
+        `
+    })
+}
+
+function deleteItem(itemId) {
+    if (!confirm('确定删除？')) return
+    fetch('/cart/' + itemId, {
+        method: 'DELETE',
+        headers: {'Authorization': 'Bearer ' + token}
+    }).then(r => r.json()).then(() => loadCart())
+}
+
+function checkout() {
+    fetch('/orders', {
+        method: 'POST',
+        headers: {'Authorization': 'Bearer ' + token}
+    }).then(r => r.json()).then(data => {
+        if (data.order_id) {
+            alert('下单成功！订单号: ' + data.order_id + '，金额: ' + data.total + ' 元')
+            window.location.href = '/static/orders.html'
+        } else {
+            alert(data.detail || '下单失败')
+        }
+    })
+}
+
+function logout() {
+    localStorage.clear()
+    window.location.href = '/static/login.html'
+}
+
+loadCart()
+</script>
+</body>
+</html>

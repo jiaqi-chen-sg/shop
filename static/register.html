@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>注册 - 商城</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: Arial, sans-serif; background: #f0f2f5; display: flex; justify-content: center; align-items: center; height: 100vh; }
+.card { background: white; padding: 40px; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.1); width: 360px; }
+h2 { text-align: center; margin-bottom: 24px; }
+input { width: 100%; padding: 12px; margin-bottom: 16px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; }
+button { width: 100%; padding: 12px; background: #1677ff; color: white; border: none; border-radius: 6px; font-size: 16px; cursor: pointer; }
+button:hover { background: #4096ff; }
+.error { color: red; margin-bottom: 12px; font-size: 14px; }
+.success { color: green; margin-bottom: 12px; font-size: 14px; }
+.link { text-align: center; margin-top: 16px; font-size: 14px; }
+.link a { color: #1677ff; text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="card">
+<h2>注册</h2>
+<div class="error" id="error"></div>
+<div class="success" id="success"></div>
+<input type="text" id="username" placeholder="用户名">
+<input type="password" id="password" placeholder="密码">
+<button onclick="register()">注册</button>
+<div class="link">已有账号？<a href="/static/login.html">去登录</a></div>
+</div>
+<script>
+function register() {
+    const username = document.getElementById('username').value
+    const password = document.getElementById('password').value
+    if (!username || !password) { document.getElementById('error').textContent = '请填写完整'; return }
+    fetch('/register', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({username, password})
+    }).then(r => r.json()).then(data => {
+        if (data.message) {
+            document.getElementById('success').textContent = '注册成功，正在跳转登录...'
+            setTimeout(() => window.location.href = '/static/login.html', 1500)
+        } else {
+            document.getElementById('error').textContent = data.detail || '注册失败'
+        }
+    })
+}
+</script>
+</body>
+</html>
